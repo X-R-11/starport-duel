@@ -1,5 +1,9 @@
 # Starport Duel — 星港对决
 
+[![make.fun bounty](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/X-R-11/starport-duel/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/X-R-11/starport-duel/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+
 **Command the fleet. Master the suits. Hold the port.**
 
 An original four-suit campaign card game in a single static HTML file.
