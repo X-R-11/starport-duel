@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starport Duel — Command the Fleet, Master the Suits</title>
+<style>
+/* STARPORT DUEL — an original four-suit campaign card game.
+   Single static file, zero network requests, all art is inline SVG/CSS. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#070b1f;--panel:#101a3acc;--line:rgba(120,180,255,.28);--gold:#ffd166;
+--solar:#ffb340;--aegis:#39e6ff;--void:#b26bff;--circuit:#3dffa8;
+--ink:#eef2ff;--dim:#a9b6d8;--danger:#ff4d6d;--good:#3dffa8}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);overflow:hidden;
+background:radial-gradient(1100px 620px at 82% -12%,#3a2b6b 0,transparent 55%),
+radial-gradient(900px 560px at 8% 112%,#0d3a4d 0,transparent 55%),
+linear-gradient(180deg,#0a1130,#070b1f 60%,#05081a)}
+#stars{position:fixed;inset:0;pointer-events:none;opacity:.85}
+#planet{position:fixed;right:-130px;top:-150px;width:420px;height:420px;border-radius:50%;pointer-events:none;
+background:radial-gradient(circle at 34% 32%,#8fd8ff,#3d6bd8 42%,#1a2a6b 72%,transparent 73%);
+box-shadow:0 0 120px 30px rgba(90,140,255,.25);opacity:.55}
+#app{position:relative;z-index:2;height:100vh;display:flex;flex-direction:column;padding:10px 18px;max-width:1460px;margin:0 auto}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;font-weight:800;transition:.15s}
+.btn{background:linear-gradient(180deg,#ffe29a,var(--gold));color:#4a3200;padding:13px 34px;font-size:18px;
+box-shadow:0 8px 26px rgba(255,209,102,.35)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(255,209,102,.5)}
+.btn.ghost{background:#ffffff14;color:var(--ink);border:1px solid var(--line);box-shadow:none;font-size:15px;padding:11px 24px}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.on{display:flex}
+/* ---------- TITLE ---------- */
+#titleScreen{justify-content:center}
+.titleGrid{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:center}
+.eyebrow{letter-spacing:.42em;color:var(--gold);font-weight:800;font-size:13px}
+h1.logo{font-size:88px;line-height:.98;letter-spacing:.04em;margin:12px 0 6px;
+background:linear-gradient(180deg,#fff,#bcd4ff 55%,#6f8fe8);-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 6px 24px rgba(90,140,255,.45))}
+.tagline{font-size:22px;color:var(--dim);margin-bottom:8px}
+.tagline b{color:var(--ink)}
+.zhsub{color:#7f8fc4;font-size:15px;letter-spacing:.3em;margin-bottom:24px}
+.titleBtns{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.diffRow{display:flex;gap:8px;margin:20px 0 6px;align-items:center}
+.diffRow span{color:var(--dim);font-weight:700;font-size:13px;letter-spacing:.15em}
+.diff{padding:8px 18px;background:#ffffff10;color:var(--dim);border:1px solid var(--line);font-size:14px}
+.diff.sel{background:var(--gold);color:#4a3200;border-color:var(--gold)}
+.suitLegend{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.legend{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);
+border-radius:12px;padding:8px 14px;font-size:13.5px}
+.legend b{letter-spacing:.08em}
+.record{margin-top:16px;color:var(--dim);font-size:14px;font-weight:700;letter-spacing:.06em}
+.record b{color:var(--gold)}
+.fan{position:relative;height:480px}
+.fan .card{position:absolute;width:212px;height:300px;top:80px}
+.fan .card:nth-child(1){left:6%;transform:rotate(-11deg)}
+.fan .card:nth-child(2){left:34%;top:34px;transform:rotate(0deg);z-index:2}
+.fan .card:nth-child(3){right:4%;transform:rotate(11deg)}
+.keys{color:#7f8fc4;font-size:13px;margin-top:18px}
+/* ---------- CARDS ---------- */
+.card{position:relative;width:152px;height:198px;border-radius:16px;padding:9px 10px;color:#141b36;flex:none;
+background:linear-gradient(165deg,#fdfdff,#d9e4ff 70%,#bccdf5);border:3px solid #9aa7c7;
+box-shadow:0 14px 30px rgba(0,0,0,.55);transition:transform .16s,box-shadow .16s;user-select:none}
+.card.solar{--sc:var(--solar)}.card.aegis{--sc:var(--aegis)}.card.void{--sc:var(--void)}.card.circuit{--sc:var(--circuit)}
+.card::before{content:"";position:absolute;inset:5px;border-radius:11px;border:1.5px solid var(--sc);opacity:.75;pointer-events:none}
+.card.rare{border-color:#37c8e8}.card.epic{border-color:#a35cff;box-shadow:0 14px 34px rgba(163,92,255,.45)}
+.card.legendary{border-color:var(--gold);box-shadow:0 14px 38px rgba(255,209,102,.55)}
+.card .top{display:flex;justify-content:space-between;align-items:center}
+.cost{display:flex;align-items:center;gap:3px;background:#141b36;color:#fff;border-radius:999px;
+padding:2px 10px 2px 7px;font-weight:900;font-size:17px}
+.cost i{font-style:normal;color:var(--sc);font-size:15px}
+.rarity{font-size:10px;font-weight:900;letter-spacing:.14em;color:#5a6791}
+.card.legendary .rarity{color:#a87400}.card.epic .rarity{color:#7c3aed}.card.rare .rarity{color:#0284c7}
+.art{height:52px;margin:6px 2px 4px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+background:radial-gradient(circle at 50% 38%,#ffffffd9,transparent 62%),
+linear-gradient(160deg,var(--sc),#1b2450 130%);box-shadow:inset 0 0 0 1.5px #ffffff66}
+.art svg{width:52px;height:52px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.cname{font-size:15.5px;font-weight:900;line-height:1.08;min-height:20px}
+.ctype{font-size:10.5px;font-weight:800;letter-spacing:.13em;color:#5a6791;margin:1px 0 4px}
+.ctext{font-size:12.4px;line-height:1.3;font-weight:600;color:#2a3357;min-height:32px;max-height:34px;overflow:hidden}
+.cstats{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;
+font-size:21px;font-weight:900}
+.cstats .atk{color:#b45309}.cstats .chp{color:#be123c}
+.guardTag{position:absolute;top:44px;right:-4px;background:#0284c7;color:#fff;font-size:10px;font-weight:900;
+letter-spacing:.1em;padding:3px 8px;border-radius:6px;transform:rotate(4deg);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.comboTag{position:absolute;z-index:7;top:-11px;left:50%;transform:translateX(-50%);background:var(--gold);color:#4a3200;
+font-size:11px;font-weight:900;letter-spacing:.08em;padding:3px 10px;border-radius:999px;white-space:nowrap;
+box-shadow:0 4px 14px rgba(255,209,102,.6);display:none}
+.card.combo .comboTag{display:block}
+.hand .card{cursor:pointer;margin-left:-9px}
+.hand .card:first-child{margin-left:0}
+.hand .card:hover{transform:translateY(-16px) scale(1.05);z-index:5}
+.hand .card.sel{transform:translateY(-20px) scale(1.07);border-color:var(--gold);z-index:6;
+box-shadow:0 20px 44px rgba(255,209,102,.5)}
+.hand .card.unaffordable{filter:saturate(.35) brightness(.82)}
+.card.back{background:linear-gradient(160deg,#2b2a63,#141238 70%);border-color:#5a54b8;color:#cfc9ff;
+display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.card.back::before{border-color:#8f88e8}
+.card.back .sigil{font-size:44px;color:#a79dff;text-shadow:0 0 22px #7c6cff}
+.card.back .bname{font-size:10px;font-weight:900;letter-spacing:.28em;color:#8f88e8}
+.card.mini{width:66px;height:90px;border-radius:10px;padding:5px}
+.card.mini .sigil{font-size:26px}.card.mini .bname{font-size:7.5px}
+/* ---------- BATTLE ---------- */
+.hud{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);
+border-radius:16px;padding:8px 16px;backdrop-filter:blur(6px)}
+.portrait{width:56px;height:56px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;
+background:radial-gradient(circle at 40% 32%,#ffffffcc,transparent 60%),linear-gradient(150deg,var(--pc,#ffb340),#1b2450 135%);
+box-shadow:inset 0 0 0 2px #ffffff55,0 8px 20px rgba(0,0,0,.5)}
+.portrait svg{width:42px;height:42px}
+.who{min-width:196px}
+.who .nm{font-size:19px;font-weight:900;letter-spacing:.02em}
+.who .sub{font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.1em}
+.hpbar{height:15px;background:#0a0f2c;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:4px;position:relative}
+.hpbar i{display:block;height:100%;border-radius:999px;transition:width .5s;
+background:linear-gradient(90deg,#16c784,var(--good))}
+.hpbar.enemy i{background:linear-gradient(90deg,#e11d48,var(--danger))}
+.hpnum{font-size:24px;font-weight:900;white-space:nowrap}
+.hpnum small{font-size:14px;color:var(--dim)}
+.shieldPill{background:#0e3a52;border:1.5px solid var(--aegis);color:#bdf1ff;border-radius:999px;
+padding:4px 12px;font-weight:900;font-size:16px;white-space:nowrap}
+.statusPill{border-radius:999px;padding:4px 11px;font-weight:900;font-size:13.5px;white-space:nowrap}
+.burn{background:#4a1608;border:1.5px solid #ff7a45;color:#ffc4a3}
+.frozen{background:#123a5c;border:1.5px solid #7dd3fc;color:#d6f2ff}
+.intent{margin-left:auto;text-align:right}
+.intent .lab{font-size:11px;letter-spacing:.22em;color:var(--dim);font-weight:900}
+.intent .val{font-size:21px;font-weight:900;color:#ffb3c2}
+.stagePill{background:#ffffff12;border:1px solid var(--line);border-radius:12px;padding:7px 14px;
+font-weight:900;letter-spacing:.08em;white-space:nowrap}
+.stagePill b{color:var(--gold)}
+.foeHand{display:flex;gap:8px;justify-content:center;margin:5px 0 1px;min-height:90px}
+.board{display:flex;gap:14px;justify-content:center;align-items:stretch;margin:4px 0}
+.slot{width:212px;min-height:86px;border:2px dashed rgba(120,180,255,.3);border-radius:16px;
+display:flex;align-items:center;justify-content:center;color:#5f6fa8;font-weight:800;letter-spacing:.18em;font-size:12px;
+background:rgba(10,16,44,.45)}
+.ship{width:212px;border-radius:16px;padding:9px 12px;position:relative;color:#141b36;
+background:linear-gradient(165deg,#fdfdff,#d9e4ff);border:3px solid #9aa7c7;box-shadow:0 12px 26px rgba(0,0,0,.5)}
+.ship.solar{--sc:var(--solar)}.ship.aegis{--sc:var(--aegis)}.ship.void{--sc:var(--void)}.ship.circuit{--sc:var(--circuit)}
+.ship::before{content:"";position:absolute;inset:4px;border-radius:11px;border:1.5px solid var(--sc);opacity:.8;pointer-events:none}
+.ship .srow{display:flex;align-items:center;gap:9px}
+.ship .sart{width:46px;height:46px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
+background:linear-gradient(160deg,var(--sc),#1b2450 135%)}
+.ship .sart svg{width:36px;height:36px}
+.ship .snm{font-weight:900;font-size:15.5px;line-height:1.1;white-space:nowrap}
+.ship .stp{white-space:nowrap;font-size:9.5px;font-weight:800;letter-spacing:.05em;color:#5a6791}
+.ship .sstats{display:flex;justify-content:space-between;font-size:22px;font-weight:900;margin-top:5px}
+.ship .sstats .atk{color:#b45309}.ship .sstats .chp{color:#be123c}
+.ship.ready{cursor:pointer;border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,209,102,.45),0 14px 30px rgba(0,0,0,.5)}
+.ship.ready:hover{transform:translateY(-3px)}
+.ship.attacking{border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,209,102,.7)}
+.ship.targetable{cursor:crosshair;border-color:var(--danger);box-shadow:0 0 0 3px rgba(255,77,109,.55)}
+.ship.sick{filter:saturate(.55) brightness(.9)}
+.readyTag{position:absolute;top:-10px;right:10px;background:var(--gold);color:#4a3200;font-size:10.5px;
+font-weight:900;letter-spacing:.08em;padding:2px 9px;border-radius:999px}
+.midbar{display:flex;align-items:center;gap:14px;margin:2px 0}
+.midbar .rule{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.turnPill{font-weight:900;letter-spacing:.14em;font-size:14px;color:var(--dim);white-space:nowrap}
+.turnPill b{color:var(--ink)}
+.comboPill{background:linear-gradient(180deg,#ffe29a,var(--gold));color:#4a3200;font-weight:900;
+border-radius:999px;padding:4px 14px;font-size:13.5px;display:none}
+.comboPill.on{display:block;animation:pop .35s}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+#log{text-align:center;font-size:16.5px;font-weight:700;color:#dbe6ff;min-height:24px;
+text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#log b{color:var(--gold)}
+.playerZone{display:flex;gap:16px;align-items:flex-end;margin-top:auto}
+.hand{display:flex;justify-content:center;flex:1;padding-top:18px;min-height:216px}
+.sideBox{display:flex;flex-direction:column;gap:9px;align-items:stretch;width:196px;flex:none}
+.energy{font-size:21px;font-weight:900;text-align:center;background:var(--panel);border:1px solid var(--line);
+border-radius:14px;padding:9px}
+.energy .dots{letter-spacing:3px;color:var(--gold);font-size:17px}
+.energy .dots .off{color:#3d4a7d}
+.piles{display:flex;gap:9px}
+.pile{flex:1;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+padding:7px 4px;font-weight:900;font-size:17px}
+.pile small{display:block;font-size:10px;letter-spacing:.18em;color:var(--dim)}
+#endTurn{padding:16px 10px;font-size:19px}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}45%{transform:translateX(8px)}70%{transform:translateX(-5px)}}
+.floatNum{position:fixed;z-index:40;font-size:34px;font-weight:900;pointer-events:none;
+text-shadow:0 3px 14px rgba(0,0,0,.75);animation:floatUp 1.05s ease-out forwards}
+@keyframes floatUp{0%{opacity:0;transform:translateY(8px) scale(.8)}18%{opacity:1;transform:scale(1.12)}
+100%{opacity:0;transform:translateY(-58px) scale(1)}}
+/* ---------- OVERLAYS / DRAFT ---------- */
+.overlay{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;
+background:rgba(4,6,20,.78);backdrop-filter:blur(5px)}
+.overlay.on{display:flex}
+.panel{background:linear-gradient(180deg,#16215c,#0c1338);border:1.5px solid var(--line);border-radius:24px;
+padding:34px 42px;text-align:center;max-width:920px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.panel h2{font-size:56px;letter-spacing:.05em;margin:6px 0}
+.panel h2.win{background:linear-gradient(180deg,#fff3c4,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.panel h2.lose{color:#ffb3c2}
+.panel p{color:var(--dim);font-size:17px;line-height:1.55}
+.statGrid{display:flex;gap:12px;justify-content:center;margin:22px 0}
+.stat{background:#ffffff10;border:1px solid var(--line);border-radius:16px;padding:14px 22px;min-width:128px}
+.stat .v{font-size:32px;font-weight:900;color:var(--gold)}
+.stat .k{font-size:11px;letter-spacing:.2em;color:var(--dim);font-weight:900}
+.panelBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.pickRow{display:flex;gap:20px;justify-content:center;margin:24px 0 8px}
+.pickRow .card{width:196px;height:274px;cursor:pointer}
+.pickRow .card:hover{transform:translateY(-12px) scale(1.04);border-color:var(--gold)}
+.pickRow .card .art{height:102px}.pickRow .card .art svg{width:84px;height:84px}
+.pickRow .card .cname{font-size:19px}.pickRow .card .ctext{font-size:14.5px}
+.heroPick{width:250px;background:#ffffff0d;border:1.5px solid var(--line);border-radius:20px;padding:22px;
+cursor:pointer;transition:.16s;text-align:center}
+.heroPick:hover{transform:translateY(-8px);border-color:var(--gold);background:#ffffff16}
+.heroPick .portrait{width:84px;height:84px;margin:0 auto 12px;border-radius:20px}
+.heroPick .portrait svg{width:62px;height:62px}
+.heroPick h3{font-size:23px;margin-bottom:3px}
+.heroPick .role{color:var(--gold);font-weight:900;letter-spacing:.14em;font-size:12px;margin-bottom:10px}
+.heroPick p{font-size:14.5px}
+.rules{text-align:left;max-width:640px;margin:14px auto;font-size:16px;line-height:1.65;color:#dbe6ff}
+.rules b{color:var(--gold)}
+#testout{position:fixed;left:8px;bottom:8px;z-index:99;color:#3dffa8;font:700 13px monospace}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-height:760px){.card{width:138px;height:194px}.art{height:52px}.hand{min-height:220px}
+h1.logo{font-size:68px}.fan{height:410px}.fan .card{width:188px;height:266px}}
+</style></head><body>
+<canvas id="stars"></canvas><div id="planet"></div>
+<div id="app">
+
+<!-- TITLE -->
+<section class="screen on" id="titleScreen">
+ <div class="titleGrid">
+  <div>
+   <div class="eyebrow">A FOUR-SUIT CAMPAIGN CARD GAME</div>
+   <h1 class="logo">STARPORT<br>DUEL</h1>
+   <div class="tagline">Command the fleet. <b>Master the suits.</b> Hold the port.</div>
+   <div class="zhsub">星 港 对 决 · 四 花 色 战 役 卡 牌</div>
+   <div class="titleBtns">
+     <button class="btn" id="startBtn">▶&nbsp; Start Campaign</button>
+     <button class="btn ghost" id="howBtn">How to Play</button>
+     <button class="btn ghost" id="soundBtn">🔊 Sound On</button>
+   </div>
+   <div class="diffRow"><span>DIFFICULTY</span>
+     <button class="diff" data-diff="0">CADET</button>
+     <button class="diff sel" data-diff="1">CAPTAIN</button>
+     <button class="diff" data-diff="2">ADMIRAL</button>
+   </div>
+   <div class="suitLegend" id="suitLegend"></div>
+   <div class="record" id="recordLine"></div>
+   <div class="keys">Keys: <b>1–7</b> play card · <b>A</b> all ships attack · <b>E / Space</b> end turn · <b>H</b> help · <b>M</b> mute</div>
+  </div>
+  <div class="fan" id="titleFan"></div>
+ </div>
+</section>
+
+<!-- BATTLE -->
+<section class="screen" id="battleScreen">
+ <div class="hud" id="enemyHud"></div>
+ <div class="foeHand" id="foeHand"></div>
+ <div class="board" id="enemyBoard"></div>
+ <div class="midbar"><div class="rule"></div>
+   <div class="turnPill" id="turnPill"></div>
+   <div class="comboPill" id="comboPill"></div>
+   <div class="rule"></div></div>
+ <div class="board" id="playerBoard"></div>
+ <div id="log"></div>
+ <div class="hud" id="playerHud" style="margin-top:6px"></div>
+ <div class="playerZone">
+   <div class="sideBox">
+     <div class="piles"><div class="pile"><small>YOUR DECK</small><span id="deckN">0</span></div>
+     <div class="pile"><small>DISCARD</small><span id="discN">0</span></div></div>
+     <button class="btn ghost" id="helpBtn2">? Rules</button>
+   </div>
+   <div class="hand" id="hand"></div>
+   <div class="sideBox">
+     <div class="energy">⚡ <span id="energyNum">3/3</span><div class="dots" id="energyDots"></div></div>
+     <button class="btn" id="endTurn">END TURN ▶</button>
+   </div>
+ </div>
+</section>
+</div>
+
+<div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+<div id="testout"></div>
+<script>
+"use strict";
+/* ================= DATA ================= */
+const SUITS={
+ solar:{name:"SOLAR",icon:"☀",color:"#ffb340",desc:"Burn & burst damage"},
+ aegis:{name:"AEGIS",icon:"⛨",color:"#39e6ff",desc:"Shields & guard ships"},
+ void:{name:"VOID",icon:"◆",color:"#b26bff",desc:"Drain & pierce armor"},
+ circuit:{name:"CIRCUIT",icon:"⬡",color:"#3dffa8",desc:"Draw & energy engine"}};
+/* [name,suit,cost,rarity,type,atk,hp,guard,effect,text]
+   effect keys: dmg pierce shield heal draw energy burn freeze drain all buff mod */
+const RAW=[
+["Solar Lancer","solar",2,"common","ship",3,3,0,{},"A lance of bottled sunrise."],
+["Ember Skiff","solar",1,"common","ship",2,2,0,{burn:1},"On deploy: Burn 1."],
+["Pulse Cannon","solar",1,"common","tactic",0,0,0,{dmg:3},"Deal 3 damage."],
+["Flare Barrage","solar",3,"rare","tactic",0,0,0,{dmg:4,burn:2},"Deal 4 damage. Burn 2."],
+["Sunforge Frigate","solar",3,"rare","ship",4,4,0,{},"Forged in a star's heart."],
+["Corona Reactor","solar",2,"rare","module",0,0,0,{mod:"burnAura"},"Module: enemy Burns 1 each turn."],
+["Nova Wing","solar",4,"epic","ship",5,4,0,{dmg:2},"On deploy: deal 2 damage."],
+["Solar Requiem","solar",4,"epic","tactic",0,0,0,{all:3},"Deal 3 to ALL enemy ships."],
+["Supernova Cannon","solar",6,"legendary","ultimate",0,0,0,{dmg:11,burn:3},"Deal 11 damage. Burn 3."],
+["Aegis Bulwark","aegis",2,"common","ship",1,6,1,{},"GUARD. Ships must attack it first."],
+["Shield Projector","aegis",1,"common","tactic",0,0,0,{shield:6},"Gain 6 Shield."],
+["Dockside Medic","aegis",2,"common","ship",1,4,0,{heal:3},"On deploy: restore 3 HP."],
+["Harbor Wall","aegis",3,"rare","ship",2,7,1,{},"GUARD. The port does not fall."],
+["Repair Swarm","aegis",2,"rare","tactic",0,0,0,{heal:6,shield:3},"Restore 6 HP. Gain 3 Shield."],
+["Bastion Core","aegis",3,"rare","module",0,0,0,{mod:"shieldAura"},"Module: gain 3 Shield each turn."],
+["Titan of the Gate","aegis",5,"epic","ship",4,9,1,{},"GUARD. A gate that walks."],
+["Mirror Plating","aegis",2,"epic","tactic",0,0,0,{shield:5,dmg:3},"Gain 5 Shield. Deal 3 damage."],
+["Event Horizon Shield","aegis",5,"legendary","ultimate",0,0,0,{shield:14,heal:6},"Gain 14 Shield. Restore 6 HP."],
+["Void Reaper","void",3,"common","ship",4,3,0,{},"It harvests quiet harbors."],
+["Siphon Dart","void",1,"common","tactic",0,0,0,{drain:3},"Drain 3: damage + heal that much."],
+["Umbral Scout","void",1,"common","ship",2,2,0,{draw:1},"On deploy: draw 1 card."],
+["Gravity Trap","void",2,"rare","tactic",0,0,0,{dmg:3,freeze:1},"Deal 3. Enemy −1 energy next turn."],
+["Night Harvester","void",4,"rare","ship",5,4,0,{drain:2},"On deploy: Drain 2."],
+["Entropy Engine","void",3,"rare","module",0,0,0,{mod:"drainAura"},"Module: Drain 1 each turn."],
+["Phantom Dreadnought","void",5,"epic","ship",6,5,0,{},"Seen only in targeting echoes."],
+["Piercing Lance","void",3,"epic","tactic",0,0,0,{pierce:7},"Pierce 7: ignores Shield."],
+["Event Horizon","void",6,"legendary","ultimate",0,0,0,{pierce:9,drain:4},"Pierce 9. Drain 4."],
+["Circuit Oracle","circuit",2,"common","ship",1,3,0,{draw:1},"On deploy: draw 1 card."],
+["Overclock","circuit",0,"common","tactic",0,0,0,{energy:2},"Gain 2 energy this turn."],
+["Relay Drone","circuit",1,"common","ship",2,2,0,{},"Cheap, loyal, everywhere."],
+["Data Siphon","circuit",1,"rare","tactic",0,0,0,{draw:2},"Draw 2 cards."],
+["Arc Weaver","circuit",3,"rare","ship",3,4,0,{energy:1},"On deploy: gain 1 energy."],
+["Quantum Loom","circuit",3,"rare","module",0,0,0,{mod:"drawAura"},"Module: draw +1 each turn."],
+["Chrono Frigate","circuit",4,"epic","ship",4,5,0,{draw:2},"On deploy: draw 2 cards."],
+["System Surge","circuit",2,"epic","tactic",0,0,0,{buff:2},"Your ships gain +2 Attack."],
+["Starforge Titan","circuit",6,"legendary","ship",8,8,0,{draw:2},"On deploy: draw 2 cards."]];
+const CARDS=RAW.map((r,i)=>({id:i,name:r[0],suit:r[1],cost:r[2],rarity:r[3],type:r[4],
+ atk:r[5],hp:r[6],guard:!!r[7],fx:r[8],text:r[9]}));
+const HEROES=[
+ {name:"Nova",role:"SOLAR ACE",suit:"solar",color:"#ffb340",hp:26,
+  desc:"Solar cards deal +1 damage. Built for burning down captains fast."},
+ {name:"Bastion-9",role:"HARBOR WARDEN",suit:"aegis",color:"#39e6ff",hp:30,
+  desc:"Start with 8 Shield; your ships gain +1 Attack. Outlast anything."},
+ {name:"Echo",role:"CIRCUIT ORACLE",suit:"circuit",color:"#3dffa8",hp:25,
+  desc:"Draw +1 card at battle start and every 3rd turn. Never runs dry."}];
+const CAPTAINS=[
+ {name:"Cadet Vex",title:"STAGE 1 · HARBOR PATROL",hp:20,suit:"circuit",color:"#3dffa8",aggro:.35},
+ {name:"Captain Rho",title:"STAGE 2 · TIDE RAIDER",hp:24,suit:"aegis",color:"#39e6ff",aggro:.5},
+ {name:"Sister Umbra",title:"STAGE 3 · VOID CULTIST",hp:26,suit:"void",color:"#b26bff",aggro:.62},
+ {name:"Admiral Pyre",title:"STAGE 4 · SOLAR ARMADA",hp:29,suit:"solar",color:"#ffb340",aggro:.75},
+ {name:"The Hollow Admiral",title:"FINAL · BOSS OF THE DEEP PORT",hp:32,suit:"void",color:"#ff4d6d",aggro:.9,boss:true}];
+const DIFFS=[{name:"CADET",hpMul:.85,smart:.25},{name:"CAPTAIN",hpMul:1,smart:.65},{name:"ADMIRAL",hpMul:1.18,smart:1}];
+/* ================= ART (original inline SVG) ================= */
+function shipSVG(color,seed){const v=seed%4;
+ const hull=["M32 6 L44 40 L54 52 L38 46 L32 54 L26 46 L10 52 L20 40 Z",
+ "M32 4 L40 26 L58 44 L42 44 L38 56 L26 56 L22 44 L6 44 L24 26 Z",
+ "M32 8 L52 34 L46 54 L32 46 L18 54 L12 34 Z",
+ "M32 2 L38 22 L56 30 L44 40 L48 56 L32 48 L16 56 L20 40 L8 30 L26 22 Z"][v];
+ return `<svg viewBox="0 0 64 64"><path d="${hull}" fill="${color}" stroke="#101736" stroke-width="2.4" stroke-linejoin="round"/>
+ <circle cx="32" cy="30" r="7" fill="#fff" stroke="#101736" stroke-width="2.2"/>
+ <circle cx="32" cy="30" r="3.2" fill="#101736"/>
+ <path d="M14 58 q6-5 12 0 q6 5 12 0 q6-5 12 0" fill="none" stroke="#ffffffcc" stroke-width="2.6" stroke-linecap="round"/></svg>`}
+function suitSVG(suit){const c=SUITS[suit].color;
+ const inner={solar:`<circle cx="32" cy="32" r="13" fill="${c}"/><g stroke="${c}" stroke-width="4" stroke-linecap="round">
+  ${[0,45,90,135,180,225,270,315].map(a=>{const r=a*Math.PI/180;return `<line x1="${32+17*Math.cos(r)}" y1="${32+17*Math.sin(r)}" x2="${32+24*Math.cos(r)}" y2="${32+24*Math.sin(r)}"/>`}).join("")}</g>`,
+ aegis:`<path d="M32 6 L54 14 V32 C54 46 44 54 32 60 C20 54 10 46 10 32 V14 Z" fill="${c}" stroke="#101736" stroke-width="2.4"/>
+  <path d="M32 15 L45 20 V32 C45 41 39 47 32 51 C25 47 19 41 19 32 V20 Z" fill="#101736" opacity=".35"/>`,
+ void:`<path d="M32 4 L56 32 L32 60 L8 32 Z" fill="${c}" stroke="#101736" stroke-width="2.4"/>
+  <circle cx="32" cy="32" r="9" fill="#101736"/><circle cx="32" cy="32" r="4" fill="#fff"/>`,
+ circuit:`<path d="M32 5 L55 18 V46 L32 59 L9 46 V18 Z" fill="none" stroke="${c}" stroke-width="4.5"/>
+  <circle cx="32" cy="32" r="6" fill="${c}"/><g stroke="${c}" stroke-width="3.4">
+  <line x1="32" y1="26" x2="32" y2="12"/><line x1="37" y1="36" x2="49" y2="43"/><line x1="27" y1="36" x2="15" y2="43"/></g>`}[suit];
+ return `<svg viewBox="0 0 64 64">${inner}</svg>`}
+function cardArt(card){return (card.type==="ship")?shipSVG(SUITS[card.suit].color,card.id):suitSVG(card.suit)}
+function cardHTML(card,opts={}){const s=SUITS[card.suit];
+ return `<div class="card ${card.suit} ${card.rarity} ${opts.combo?"combo":""} ${opts.cls||""}" ${opts.attrs||""}>
+ ${opts.combo?'<div class="comboTag">COMBO ×2 BONUS</div>':""}
+ <div class="top"><span class="cost"><i>${s.icon}</i>${card.cost}</span>
+ <span class="rarity">${card.rarity.toUpperCase()}</span></div>
+ <div class="art">${cardArt(card)}</div>
+ <div class="cname">${card.name}</div>
+ <div class="ctype">${card.type.toUpperCase()} · ${s.name}${card.guard?" · GUARD":""}</div>
+ <div class="ctext">${card.text}</div>
+ ${card.type==="ship"?`<div class="cstats"><span class="atk">⚔ ${card.atk}</span><span class="chp">♥ ${card.hp}</span></div>`:""}
+ ${card.guard?'<div class="guardTag">⛨ GUARD</div>':""}</div>`}
+
+/* ================= AUDIO (WebAudio synth, no files) ================= */
+let AC=null,muted=false;
+function beep(f,d=.12,type="sine",g=.12,slide=0){if(muted)return;
+ try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;
+ if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+slide),AC.currentTime+d);
+ v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);
+ o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const SFX={play:()=>beep(520,.1,"triangle",.1,260),hit:()=>beep(160,.16,"sawtooth",.09,-90),
+shield:()=>beep(340,.18,"sine",.1,180),draw:()=>beep(760,.07,"sine",.06,160),
+combo:()=>{beep(660,.1,"triangle",.1);setTimeout(()=>beep(990,.14,"triangle",.1),80)},
+win:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,"triangle",.11),i*130)),
+lose:()=>[392,330,262,196].forEach((f,i)=>setTimeout(()=>beep(f,.26,"sine",.1),i*150))};
+
+/* ================= STATE ================= */
+let seed=(Date.now()%2147483647)||1;
+function rnd(){seed=(seed*48271)%2147483647;return seed/2147483647}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const $=id=>document.getElementById(id);
+const FAST=new URLSearchParams(location.search).has("test");
+const wait=ms=>new Promise(r=>setTimeout(r,FAST?0:ms));
+let diff=1,hero=null,stage=0,runDeck=[],B=null,selectedShip=-1,busy=false;
+let record={w:0,l:0,best:0,streak:0};
+try{record=Object.assign(record,JSON.parse(localStorage.getItem("starport-record")||"{}"))}catch(e){}
+function saveRecord(){try{localStorage.setItem("starport-record",JSON.stringify(record))}catch(e){}}
+
+function starterDeck(suit){const mine=CARDS.filter(c=>c.suit===suit&&c.rarity!=="legendary");
+ const others=CARDS.filter(c=>c.suit!==suit&&c.rarity==="common");
+ const pick=(arr,n)=>shuffle(arr.slice()).slice(0,n).map(c=>c.id);
+ return pick(mine,9).concat(pick(others,6))}
+function enemyDeck(cap){const mine=CARDS.filter(c=>c.suit===cap.suit);
+ const pool=mine.concat(mine,CARDS.filter(c=>c.rarity!=="legendary"));
+ return shuffle(pool.slice()).slice(0,18).map(c=>c.id)}
+function newSide(hp,deckIds){return{hp,max:hp,shield:0,hand:[],deck:shuffle(deckIds.slice()),
+ discard:[],board:[null,null,null],burn:0,frozen:0,modules:[],fatigue:0}}
+function drawCards(side,n){for(let i=0;i<n;i++){
+ if(side.hand.length>=7)break;
+ if(!side.deck.length){side.deck=shuffle(side.discard);side.discard=[];
+  if(!side.deck.length){side.fatigue++;damage(side,side.fatigue,true);continue}}
+ side.hand.push(side.deck.pop())}}
+function damage(side,n,pierce){if(n<=0)return 0;let dealt=n;
+ if(!pierce){const absorbed=Math.min(side.shield,n);side.shield-=absorbed;dealt=n-absorbed}
+ side.hp-=dealt;return dealt}
+
+/* ================= CAMPAIGN FLOW ================= */
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
+function overlay(html){$("panel").innerHTML=html;$("overlay").classList.add("on")}
+function closeOverlay(){$("overlay").classList.remove("on")}
+function chooseHero(){overlay(`<div class="eyebrow">STEP 1 · CHOOSE YOUR CAPTAIN</div>
+ <h2 style="font-size:42px">Who holds the port?</h2>
+ <p>Five captains are coming for Starport. Clear all five stages to win the campaign.<br>
+ Between stages you draft a new card into your deck.</p>
+ <div class="pickRow">${HEROES.map((h,i)=>`<div class="heroPick" onclick="pickHero(${i})">
+  <div class="portrait" style="--pc:${h.color}">${shipSVG(h.color,i+1)}</div>
+  <h3>${h.name}</h3><div class="role">${h.role} · ♥ ${h.hp}</div><p>${h.desc}</p></div>`).join("")}</div>
+ <div class="panelBtns"><button class="btn ghost" onclick="closeOverlay()">← Back</button></div>`)}
+function pickHero(i){hero=HEROES[i];stage=0;runDeck=starterDeck(hero.suit);closeOverlay();startBattle()}
+function startBattle(){const cap=CAPTAINS[stage],d=DIFFS[diff];
+ B={cap,turn:1,energy:3,maxEnergy:3,over:false,suitCount:{},comboBest:0,
+    stats:{dmg:0,played:0,ships:0},
+    P:newSide(hero.hp,runDeck),E:newSide(Math.round(cap.hp*d.hpMul),enemyDeck(cap))};
+ if(hero.name==="Bastion-9")B.P.shield=8;
+ drawCards(B.P,hero.name==="Echo"?6:5);drawCards(B.E,5);
+ selectedShip=-1;busy=false;show("battleScreen");
+ log(`<b>${cap.title}</b> — ${cap.name} approaches. Play cards with mouse or keys 1–7.`);
+ render()}
+function log(html){$("log").innerHTML=html}
+function intentText(){if(!B)return"";let dmg=B.E.board.reduce((s,sh)=>s+(sh?sh.atk:0),0);
+ const affordable=B.E.hand.map(id=>CARDS[id]).filter(c=>c.cost<=Math.min(6,B.turn+2));
+ dmg+=affordable.reduce((s,c)=>s+((c.fx.dmg||0)+(c.fx.pierce||0)+(c.fx.drain||0)),0)>0?2:0;
+ return dmg>0?`⚔ ~${dmg} DAMAGE`:"🛡 BUILDING UP"}
+
+/* ================= RENDER ================= */
+function hudHTML(side,name,sub,color,isEnemy){const pct=Math.max(0,side.hp/side.max*100);
+ return `<div class="portrait" style="--pc:${color}">${shipSVG(color,isEnemy?stage+2:1)}</div>
+ <div class="who"><div class="nm">${name}</div><div class="sub">${sub}</div>
+ <div class="hpbar ${isEnemy?"enemy":""}"><i style="width:${pct}%"></i></div></div>
+ <div class="hpnum">♥ ${Math.max(0,side.hp)}<small>/${side.max}</small></div>
+ ${side.shield>0?`<div class="shieldPill">⛨ ${side.shield}</div>`:""}
+ ${side.burn>0?`<div class="statusPill burn">🔥 BURN ${side.burn}</div>`:""}
+ ${side.frozen>0?`<div class="statusPill frozen">❄ FROZEN</div>`:""}
+ ${side.modules.length?`<div class="statusPill" style="background:#123524;border:1.5px solid var(--circuit);color:#c9ffe4">⬡ ${side.modules.length} MODULE${side.modules.length>1?"S":""}</div>`:""}
+ ${isEnemy?`<div class="intent"><div class="lab">ENEMY INTENT</div><div class="val">${intentText()}</div></div>
+ <div class="stagePill">STAGE <b>${stage+1}/5</b> · ${DIFFS[diff].name}</div>`:""}`}
+function shipHTML(sh,side,idx){if(!sh)return `<div class="slot">EMPTY BERTH</div>`;
+ const mine=side==="P",ready=mine&&sh.ready&&!busy&&!B.over;
+ const canTarget=!mine&&selectedShip>=0;
+ return `<div class="ship ${sh.card.suit} ${ready?"ready":""} ${sh.sick?"sick":""}
+  ${mine&&selectedShip===idx?"attacking":""} ${canTarget?"targetable":""}"
+  onclick="shipClicked('${side}',${idx})">
+  ${ready?'<div class="readyTag">⚔ READY — CLICK</div>':""}
+  <div class="srow"><div class="sart">${shipSVG(SUITS[sh.card.suit].color,sh.card.id)}</div>
+  <div><div class="snm">${sh.card.name}</div>
+  <div class="stp">${SUITS[sh.card.suit].icon} ${SUITS[sh.card.suit].name} SHIP${sh.card.guard?" · ⛨ GUARD":""}</div></div></div>
+  <div class="sstats"><span class="atk">⚔ ${sh.atk}</span><span class="chp">♥ ${sh.hp}/${sh.maxHp}</span></div>
+  </div>`}
+function render(){if(!B)return;
+ $("enemyHud").innerHTML=hudHTML(B.E,B.cap.name,B.cap.title,B.cap.color,true);
+ $("playerHud").innerHTML=hudHTML(B.P,hero.name+" — YOU",hero.role+" · DECK "+runDeck.length+" CARDS",hero.color,false);
+ $("foeHand").innerHTML=B.E.hand.map(()=>`<div class="card back mini"><div class="sigil">✦</div><div class="bname">STARPORT</div></div>`).join("")
+   ||'<div style="color:var(--dim);font-weight:800;letter-spacing:.2em">ENEMY HAND EMPTY</div>';
+ $("enemyBoard").innerHTML=B.E.board.map((sh,i)=>shipHTML(sh,"E",i)).join("");
+ $("playerBoard").innerHTML=B.P.board.map((sh,i)=>shipHTML(sh,"P",i)).join("");
+ $("turnPill").innerHTML=`TURN <b>${B.turn}</b> · ${busy?"ENEMY TURN":"YOUR TURN"}`;
+ const combos=Object.entries(B.suitCount).filter(([,n])=>n>=2);
+ const cp=$("comboPill");
+ if(combos.length){cp.className="comboPill on";
+  cp.textContent="✦ COMBO ×"+Math.max(...combos.map(([,n])=>n))+" — "+combos.map(([s])=>SUITS[s].name).join(" + ")+" RESONANCE"}
+ else cp.className="comboPill";
+ $("hand").innerHTML=B.P.hand.map((id,i)=>{const c=CARDS[id];
+  const isCombo=(B.suitCount[c.suit]||0)>=1;
+  return cardHTML(c,{combo:isCombo,cls:(c.cost>B.energy?"unaffordable":""),
+   attrs:`onclick="playCard(${i})" title="Key ${i+1}"`})}).join("");
+ $("energyNum").textContent=B.energy+"/"+B.maxEnergy;
+ $("energyDots").innerHTML=Array.from({length:B.maxEnergy},(_,i)=>
+  `<span class="${i<B.energy?"":"off"}">◆</span>`).join("");
+ $("deckN").textContent=B.P.deck.length;$("discN").textContent=B.P.discard.length;
+ $("endTurn").disabled=busy||B.over}
+function floatNum(text,color,x,y){if(FAST)return;const el=document.createElement("div");
+ el.className="floatNum";el.textContent=text;el.style.color=color;
+ el.style.left=(x||innerWidth/2)+"px";el.style.top=(y||innerHeight/3)+"px";
+ document.body.appendChild(el);setTimeout(()=>el.remove(),1100)}
+function shake(){if(FAST)return;const a=$("app");a.classList.remove("shake");void a.offsetWidth;a.classList.add("shake")}
+
+/* ================= EFFECTS ================= */
+function applyFx(card,me,foe,isPlayer){const fx=card.fx;let notes=[];
+ const combo=isPlayer&&(B.suitCount[card.suit]||0)>=2;
+ let dmgBonus=(isPlayer&&hero.name==="Nova"&&card.suit==="solar")?1:0;
+ if(combo){if(card.suit==="solar")dmgBonus+=2;if(card.suit==="aegis")me.shield+=3;
+  if(card.suit==="void")me.hp=Math.min(me.max,me.hp+2);
+  if(card.suit==="circuit"){drawCards(me,1);notes.push("Circuit resonance: draw 1")}
+  SFX.combo();notes.push(`<b>COMBO ×${B.suitCount[card.suit]}</b> ${SUITS[card.suit].name} resonance!`)}
+ const hit=(n,pierce)=>{const dealt=damage(foe,n+dmgBonus,pierce);
+  if(isPlayer)B.stats.dmg+=dealt;SFX.hit();
+  floatNum("-"+(n+dmgBonus),"#ff8fa8",innerWidth*(isPlayer?.68:.3),innerHeight*(isPlayer?.16:.62));
+  if(n+dmgBonus>=7)shake();return dealt};
+ if(fx.dmg){hit(fx.dmg);notes.push(`deals ${fx.dmg+dmgBonus} damage`)}
+ if(fx.pierce){hit(fx.pierce,true);notes.push(`pierces for ${fx.pierce+dmgBonus} (ignores Shield)`)}
+ if(fx.drain){const dealt=hit(fx.drain);me.hp=Math.min(me.max,me.hp+dealt);
+  notes.push(`drains ${dealt} HP`)}
+ if(fx.all){let killed=0;foe.board=foe.board.map(sh=>{if(!sh)return null;
+   sh.hp-=fx.all+dmgBonus;if(sh.hp<=0){killed++;return null}return sh});
+  notes.push(`blasts all enemy ships for ${fx.all+dmgBonus}${killed?`, sinking ${killed}`:""}`);SFX.hit();shake()}
+ if(fx.shield){me.shield+=fx.shield;SFX.shield();notes.push(`gains ${fx.shield} Shield`)}
+ if(fx.heal){me.hp=Math.min(me.max,me.hp+fx.heal);notes.push(`restores ${fx.heal} HP`)}
+ if(fx.draw){drawCards(me,fx.draw);SFX.draw();notes.push(`draws ${fx.draw}`)}
+ if(fx.energy&&isPlayer){B.energy+=fx.energy;notes.push(`+${fx.energy} energy`)}
+ if(fx.burn){foe.burn+=fx.burn;notes.push(`Burn +${fx.burn}`)}
+ if(fx.freeze){foe.frozen+=fx.freeze;notes.push(`freezes enemy energy`)}
+ if(fx.buff){me.board.forEach(sh=>{if(sh)sh.atk+=fx.buff});notes.push(`ships +${fx.buff} Attack`)}
+ if(fx.mod){me.modules.push(fx.mod);notes.push(`module online`)}
+ return notes}
+function deployShip(card,me){const idx=me.board.findIndex(s=>!s);if(idx<0)return false;
+ me.board[idx]={card,atk:card.atk,hp:card.hp,maxHp:card.hp,ready:false,sick:true};return true}
+function checkEnd(){if(!B||B.over)return false;
+ if(B.E.hp<=0){battleEnd(true);return true}
+ if(B.P.hp<=0){battleEnd(false);return true}return false}
+
+/* ================= PLAYER ACTIONS ================= */
+function playCard(i){if(busy||!B||B.over)return;const card=CARDS[B.P.hand[i]];if(!card)return;
+ if(card.cost>B.energy){log(`Not enough energy for <b>${card.name}</b> (needs ⚡${card.cost}).`);beep(220,.12,"square",.06);return}
+ if(card.type==="ship"&&B.P.board.every(s=>s)){log("All 3 berths are full — attack with a ship or end the turn.");return}
+ B.energy-=card.cost;B.P.hand.splice(i,1);B.P.discard.push(card.id);
+ B.suitCount[card.suit]=(B.suitCount[card.suit]||0)+1;
+ B.comboBest=Math.max(B.comboBest,B.suitCount[card.suit]);B.stats.played++;
+ SFX.play();let notes=[];
+ if(card.type==="ship"){deployShip(card,B.P);if(hero.name==="Bastion-9"){const sh=B.P.board.find(x=>x&&x.card===card&&x.sick);if(sh)sh.atk+=1}B.stats.ships++;notes=applyFx(card,B.P,B.E,true);
+  log(`You deploy <b>${card.name}</b> ⚔${card.atk} ♥${card.hp}${notes.length?" — "+notes.join(", "):""}. It can attack next turn.`)}
+ else{notes=applyFx(card,B.P,B.E,true);
+  log(`You play <b>${card.name}</b>${notes.length?" — "+notes.join(", "):""}.`)}
+ selectedShip=-1;render();checkEnd()}
+function shipClicked(side,idx){if(busy||!B||B.over)return;
+ if(side==="P"){const sh=B.P.board[idx];
+  if(sh&&sh.ready){selectedShip=selectedShip===idx?-1:idx;SFX.draw();
+   log(selectedShip>=0?`<b>${sh.card.name}</b> ready — click an enemy ship, or the enemy captain's portrait bar to strike the captain.`:"Ship deselected.");
+   render()}return}
+ if(selectedShip>=0)attackWith(selectedShip,idx)}
+function attackWith(myIdx,foeIdx){const sh=B.P.board[myIdx];if(!sh||!sh.ready)return;
+ const guardIdx=B.E.board.findIndex(s=>s&&s.card.guard);
+ if(guardIdx>=0&&foeIdx!==guardIdx){log(`⛨ <b>GUARD</b> — you must attack ${B.E.board[guardIdx].card.name} first!`);beep(220,.12,"square",.06);return}
+ sh.ready=false;SFX.hit();
+ if(foeIdx>=0&&B.E.board[foeIdx]){const t=B.E.board[foeIdx];t.hp-=sh.atk;sh.hp-=t.atk;
+  B.stats.dmg+=sh.atk;floatNum("-"+sh.atk,"#ff8fa8",innerWidth*.55,innerHeight*.3);
+  log(`<b>${sh.card.name}</b> strikes ${t.card.name} for ${sh.atk}${t.hp<=0?" — <b>sunk!</b>":""}${sh.hp<=0?" Your ship is lost in return.":""}`);
+  if(t.hp<=0)B.E.board[foeIdx]=null;if(sh.hp<=0)B.P.board[myIdx]=null}
+ else{const dealt=damage(B.E,sh.atk);B.stats.dmg+=dealt;
+  floatNum("-"+sh.atk,"#ff8fa8",innerWidth*.68,innerHeight*.14);if(sh.atk>=5)shake();
+  log(`<b>${sh.card.name}</b> bombards ${B.cap.name} for <b>${sh.atk}</b> damage!`)}
+ selectedShip=-1;render();checkEnd()}
+function attackCaptain(){if(selectedShip>=0)attackWith(selectedShip,-1)}
+function allAttack(){if(busy||!B||B.over)return;let any=false;
+ B.P.board.forEach((sh,i)=>{if(sh&&sh.ready&&!B.over){any=true;
+  const g=B.E.board.findIndex(s=>s&&s.card.guard);attackWith(i,g>=0?g:-1)}});
+ if(!any)log("No ships ready to attack yet — ships attack the turn after deployment.")}
+
+/* ================= ENEMY AI ================= */
+function aiScore(card){const fx=card.fx;let s=card.cost*1.4;
+ if(card.type==="ship")s+=card.atk*1.5+card.hp*.8+(card.guard?2:0);
+ s+=(fx.dmg||0)*1.6+(fx.pierce||0)*1.7+(fx.drain||0)*1.8+(fx.all||0)*2.2;
+ s+=(fx.shield||0)*.55+(fx.heal||0)*(B.E.hp<B.E.max*.55?1.1:.25);
+ s+=(fx.draw||0)*1.6+(fx.burn||0)*1.5+(fx.freeze||0)*2+(fx.mod?3.2:0)+(fx.buff||0)*2;
+ if(B.P.hp<=8)s+=(fx.dmg||0)*2.2; /* lethal pressure */
+ return s*(0.75+DIFFS[diff].smart*0.45)+rnd()*(1.6-DIFFS[diff].smart)}
+async function enemyTurn(){busy=true;selectedShip=-1;render();
+ await wait(650);
+ /* burn + modules tick at start of enemy turn */
+ if(B.E.burn>0){damage(B.E,B.E.burn,true);log(`🔥 Burn sears ${B.cap.name} for ${B.E.burn}.`);B.E.burn=Math.max(0,B.E.burn-1);render();await wait(600);if(checkEnd())return}
+ B.E.modules.forEach(m=>{if(m==="shieldAura")B.E.shield+=3;
+  if(m==="burnAura")B.P.burn+=1;if(m==="drainAura"){damage(B.P,1,true);B.E.hp=Math.min(B.E.max,B.E.hp+1)}
+  if(m==="drawAura")drawCards(B.E,1)});
+ let energy=Math.min(6,2+B.turn)-B.E.frozen;B.E.frozen=0;energy=Math.max(0,energy);
+ drawCards(B.E,1);
+ /* play cards greedily by score */
+ for(let guard=0;guard<8;guard++){
+  const options=B.E.hand.map((id,i)=>({c:CARDS[id],i}))
+   .filter(o=>o.c.cost<=energy&&!(o.c.type==="ship"&&B.E.board.every(s=>s)))
+   .sort((a,b)=>aiScore(b.c)-aiScore(a.c));
+  if(!options.length)break;
+  const pick=(diff===0&&rnd()<.3)?options[Math.floor(rnd()*options.length)]:options[0];
+  energy-=pick.c.cost;B.E.hand.splice(pick.i,1);B.E.discard.push(pick.c.id);SFX.play();
+  let notes=[];
+  if(pick.c.type==="ship"){deployShip(pick.c,B.E);notes=applyFx(pick.c,B.E,B.P,false);
+   log(`${B.cap.name} deploys <b>${pick.c.name}</b> ⚔${pick.c.atk} ♥${pick.c.hp}${pick.c.guard?" ⛨ GUARD":""}.`)}
+  else{notes=applyFx(pick.c,B.E,B.P,false);
+   log(`${B.cap.name} plays <b>${pick.c.name}</b>${notes.length?" — "+notes.join(", "):""}.`)}
+  render();await wait(820);if(checkEnd())return}
+ /* ships attack: guard first, else trade or go face by aggression */
+ for(let i=0;i<3;i++){const sh=B.E.board[i];if(!sh||!sh.ready)continue;sh.ready=false;SFX.hit();
+  const g=B.P.board.findIndex(s=>s&&s.card.guard);
+  const targets=B.P.board.map((s,j)=>({s,j})).filter(o=>o.s);
+  const killable=targets.filter(o=>o.s.hp<=sh.atk).sort((a,b)=>b.s.atk-a.s.atk)[0];
+  let target=-1;
+  if(g>=0)target=g;else if(killable&&rnd()<.4+DIFFS[diff].smart*.55)target=killable.j;
+  else if(targets.length&&rnd()>B.cap.aggro)target=targets.sort((a,b)=>b.s.atk-a.s.atk)[0].j;
+  if(target>=0){const t=B.P.board[target];t.hp-=sh.atk;sh.hp-=t.atk;
+   floatNum("-"+sh.atk,"#ffd166",innerWidth*.45,innerHeight*.55);
+   log(`Enemy <b>${sh.card.name}</b> hits your ${t.card.name} for ${sh.atk}${t.hp<=0?" — <b>sunk!</b>":""}`);
+   if(t.hp<=0)B.P.board[target]=null;if(sh.hp<=0)B.E.board[i]=null}
+  else{damage(B.P,sh.atk);floatNum("-"+sh.atk,"#ff8fa8",innerWidth*.3,innerHeight*.66);shake();
+   log(`Enemy <b>${sh.card.name}</b> bombards you for <b>${sh.atk}</b>!`)}
+  render();await wait(760);if(checkEnd())return}
+ /* boss ability every 3 turns, telegraphed in intent */
+ if(B.cap.boss&&B.turn%3===0){damage(B.P,4);B.P.burn+=1;shake();SFX.hit();
+  log(`☠ <b>Hollow Broadside!</b> The boss deals 4 damage and Burns you.`);render();await wait(800);if(checkEnd())return}
+ /* player turn begins */
+ B.turn++;B.maxEnergy=Math.min(6,2+B.turn);B.energy=B.maxEnergy;B.suitCount={};
+ B.P.board.forEach(sh=>{if(sh){sh.ready=true;sh.sick=false}});
+ B.E.board.forEach(sh=>{if(sh){sh.ready=true;sh.sick=false}});
+ if(B.P.burn>0){damage(B.P,B.P.burn,true);log(`🔥 Burn sears you for ${B.P.burn}. Your turn — energy refilled.`);B.P.burn=Math.max(0,B.P.burn-1)}
+ else log(`<b>Your turn ${B.turn}.</b> Energy ⚡${B.energy}. Ships are ready; play a second card of a suit for COMBO.`);
+ B.P.modules.forEach(m=>{if(m==="shieldAura")B.P.shield+=3;
+  if(m==="burnAura")B.E.burn+=1;if(m==="drainAura"){damage(B.E,1,true);B.P.hp=Math.min(B.P.max,B.P.hp+1)}
+  if(m==="drawAura")drawCards(B.P,1)});
+ drawCards(B.P,1+(hero.name==="Echo"&&B.turn%3===0?1:0));
+ busy=false;render();checkEnd()}
+function endTurn(){if(busy||!B||B.over)return;selectedShip=-1;
+ B.P.shield=Math.floor(B.P.shield/2);B.E.shield=Math.floor(B.E.shield/2);
+ log(`${B.cap.name} takes the helm…`);enemyTurn()}
+
+/* ================= END / DRAFT ================= */
+function battleEnd(won){B.over=true;busy=false;render();
+ if(won){SFX.win();record.w++;record.streak++;record.best=Math.max(record.best,stage+1)}
+ else{SFX.lose();record.l++;record.streak=0}
+ saveRecord();updateRecord();
+ const s=B.stats;
+ const stats=`<div class="statGrid">
+  <div class="stat"><div class="v">${B.turn}</div><div class="k">TURNS</div></div>
+  <div class="stat"><div class="v">${s.dmg}</div><div class="k">DAMAGE DEALT</div></div>
+  <div class="stat"><div class="v">×${Math.max(1,B.comboBest)}</div><div class="k">BEST COMBO</div></div>
+  <div class="stat"><div class="v">${Math.max(0,B.P.hp)}</div><div class="k">HP LEFT</div></div></div>`;
+ if(won&&stage<4){overlay(`<div class="eyebrow">${B.cap.title} — CLEARED</div>
+   <h2 class="win">VICTORY</h2><p>${B.cap.name} retreats into the dark. The port holds — for now.<br>
+   Draft one card into your deck (${runDeck.length} cards) before Stage ${stage+2}.</p>${stats}
+   <div class="panelBtns"><button class="btn" onclick="draftReward()">Draft a Card ▶</button>
+   <button class="btn ghost" onclick="skipDraft()">Skip · Heal +6 next battle</button></div>`)}
+ else if(won){overlay(`<div class="eyebrow">CAMPAIGN COMPLETE · ${DIFFS[diff].name}</div>
+   <h2 class="win">🏆 THE PORT HOLDS!</h2>
+   <p>All five captains defeated. ${hero.name}'s fleet lights the harbor once more.</p>${stats}
+   <div class="panelBtns"><button class="btn" onclick="closeOverlay();show('titleScreen')">Back to Title</button>
+   <button class="btn ghost" onclick="chooseHero()">New Campaign</button></div>`)}
+ else{overlay(`<div class="eyebrow">${B.cap.title}</div>
+   <h2 class="lose">DEFEAT</h2><p>${B.cap.name} takes the harbor… this time.
+   Your deck and campaign progress are kept — retry the stage.</p>${stats}
+   <div class="panelBtns"><button class="btn" onclick="closeOverlay();startBattle()">Retry Stage ${stage+1}</button>
+   <button class="btn ghost" onclick="closeOverlay();show('titleScreen')">Back to Title</button></div>`)}}
+let healNext=false;
+function draftReward(){const pool=CARDS.filter(c=>!runDeck.includes(c.id)||c.rarity!=="legendary");
+ const picks=shuffle(pool.slice()).slice(0,3);
+ overlay(`<div class="eyebrow">REWARD DRAFT · DECK ${runDeck.length} → ${runDeck.length+1} CARDS</div>
+ <h2 style="font-size:40px">Pick 1 card for your deck</h2>
+ <div class="pickRow">${picks.map(c=>cardHTML(c,{attrs:`onclick="takeCard(${c.id})"`})).join("")}</div>
+ <div class="panelBtns"><button class="btn ghost" onclick="skipDraft()">Skip · Heal +6 next battle</button></div>`)}
+function takeCard(id){runDeck.push(id);stage++;closeOverlay();startBattle();
+ log(`<b>${CARDS[id].name}</b> added to your deck. Stage ${stage+1}: ${CAPTAINS[stage].name} approaches!`);render()}
+function skipDraft(){healNext=true;stage++;closeOverlay();startBattle();
+ if(healNext){B.P.hp=Math.min(B.P.max,B.P.hp+6);healNext=false;render()}}
+
+/* ================= HELP / TITLE ================= */
+function howTo(){overlay(`<div class="eyebrow">HOW TO PLAY</div><h2 style="font-size:42px">Hold the port in 5 stages</h2>
+ <div class="rules">
+ 🎴 <b>Play cards</b> with mouse or keys <b>1–7</b>. Energy ⚡ refills and grows each turn (3 → 6).<br>
+ 🚀 <b>Ships</b> deploy to 3 berths and attack from next turn — click a ready ship, then a target.
+ ⛨ <b>GUARD</b> ships must be attacked first. Shield absorbs damage and halves each round.<br>
+ ✦ <b>COMBO:</b> your 2nd+ card of the same suit each turn triggers resonance —
+ ☀ Solar +2 damage · ⛨ Aegis +3 Shield · ◆ Void heal 2 · ⬡ Circuit draw 1.<br>
+ 🔥 <b>Burn</b> ticks every turn, ❄ <b>Freeze</b> cuts enemy energy, <b>Pierce</b> ignores Shield,
+ <b>Drain</b> heals you. Watch <b>ENEMY INTENT</b> before you end your turn (<b>E</b>).<br>
+ 🏆 Win a stage → <b>draft 1 of 3 cards</b> into your deck. Beat all 5 captains, including the boss.</div>
+ <div class="panelBtns"><button class="btn" onclick="closeOverlay()">Got it ▶</button></div>`)}
+function updateRecord(){$("recordLine").innerHTML=
+ `RECORD&nbsp; <b>${record.w}W · ${record.l}L</b>&nbsp;&nbsp;BEST RUN&nbsp; <b>Stage ${record.best}/5</b>&nbsp;&nbsp;STREAK&nbsp; <b>🔥${record.streak}</b>`}
+function initTitle(){
+ $("suitLegend").innerHTML=Object.values(SUITS).map(s=>
+  `<div class="legend"><span style="color:${s.color};font-size:19px">${s.icon}</span><b style="color:${s.color}">${s.name}</b>${s.desc}</div>`).join("");
+ const fanIds=[8,35,16]; /* Supernova Cannon, Starforge Titan, Titan of the Gate */
+ $("titleFan").innerHTML=fanIds.map(id=>cardHTML(CARDS[id])).join("");
+ updateRecord();
+ document.querySelectorAll(".diff").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".diff").forEach(x=>x.classList.remove("sel"));
+  b.classList.add("sel");diff=+b.dataset.diff;SFX.draw()});
+ $("startBtn").onclick=()=>{SFX.play();chooseHero()};
+ $("howBtn").onclick=howTo;$("helpBtn2").onclick=howTo;
+ $("soundBtn").onclick=()=>{muted=!muted;$("soundBtn").textContent=muted?"🔇 Sound Off":"🔊 Sound On"};
+ $("endTurn").onclick=endTurn;
+ $("enemyHud").addEventListener("click",attackCaptain);
+ /* starfield */
+ const cv=$("stars"),ctx=cv.getContext("2d");
+ const drawStars=()=>{cv.width=innerWidth;cv.height=innerHeight;ctx.clearRect(0,0,cv.width,cv.height);
+  let s2=987654321;const r=()=>{s2=(s2*48271)%2147483647;return s2/2147483647};
+  for(let i=0;i<260;i++){ctx.globalAlpha=.25+r()*.75;ctx.fillStyle=r()>.85?"#ffd166":"#cfe0ff";
+   const rad=r()*1.7+.4;ctx.beginPath();ctx.arc(r()*cv.width,r()*cv.height,rad,0,7);ctx.fill()}};
+ drawStars();addEventListener("resize",drawStars);
+ document.addEventListener("keydown",e=>{
+  if(e.key>="1"&&e.key<="7")playCard(+e.key-1);
+  else if(e.key==="e"||e.key==="E"||e.key===" "){e.preventDefault();endTurn()}
+  else if(e.key==="a"||e.key==="A")allAttack();
+  else if(e.key==="h"||e.key==="H")howTo();
+  else if(e.key==="m"||e.key==="M")$("soundBtn").click();
+  else if(e.key==="Escape")closeOverlay()})}
+initTitle();
+
+/* ================= DEMO / TEST HARNESS (deterministic, offline) =================
+   ?shot=title|draft|battle|win|lose  renders a fixed real game state for screenshots.
+   ?test=1  auto-plays a full battle and writes TEST_RESULT into the page. */
+(function(){const q=new URLSearchParams(location.search);const shot=q.get("shot");
+ if(shot){seed=20261218;hero=HEROES[0];diff=1;stage=shot==="title"?0:2;
+  runDeck=starterDeck("solar");
+  if(shot==="title"){record={w:12,l:4,best:4,streak:3};updateRecord();return}
+  startBattle();
+  if(shot==="draft"){B.P.hp=19;B.E.hp=0;battleEnd(true);draftReward();return}
+  /* mid-battle tableau: real state, both boards populated */
+  B.turn=5;B.maxEnergy=6;B.energy=4;B.P.hp=21;B.P.shield=6;B.E.hp=17;B.E.shield=4;B.E.burn=2;
+  B.P.board=[{card:CARDS[4],atk:4,hp:3,maxHp:4,ready:true,sick:false},
+             {card:CARDS[9],atk:1,hp:5,maxHp:6,ready:true,sick:false},null];
+  B.E.board=[{card:CARDS[18],atk:4,hp:2,maxHp:3,ready:true,sick:false},
+             {card:CARDS[12],atk:2,hp:6,maxHp:7,ready:true,sick:false},null];
+  B.P.hand=[8,0,3,27,14];B.E.hand=[20,22,24,30];
+  B.P.modules=["shieldAura"];B.suitCount={solar:1};
+  B.stats={dmg:23,played:11,ships:4};B.comboBest=2;
+  log(`<b>Your turn 5.</b> Solar resonance armed — your next ☀ card triggers <b>COMBO ×2</b>. Enemy intent is heavy: guard up or finish them.`);
+  render();
+  if(shot==="win"){B.E.hp=0;battleEnd(true)}
+  if(shot==="lose"){B.P.hp=0;battleEnd(false)}
+  return}
+ if(q.has("test")){(async()=>{seed=424242;hero=HEROES[0];diff=1;stage=0;
+   runDeck=starterDeck("solar");startBattle();let guard=0;
+   while(!B.over&&guard++<80){
+     let acted=true;
+     while(acted&&!B.over){acted=false;
+       const idx=B.P.hand.findIndex(id=>CARDS[id].cost<=B.energy&&
+         !(CARDS[id].type==="ship"&&B.P.board.every(s=>s)));
+       if(idx>=0){playCard(idx);acted=true}}
+     if(B.over)break;allAttack();if(B.over)break;
+     endTurn();await wait(0);
+     while(busy)await wait(0)}
+   const msg=`TEST_RESULT over=${B.over} win=${B.E.hp<=0} turns=${B.turn} php=${B.P.hp} ehp=${B.E.hp} played=${B.stats.played} dmg=${B.stats.dmg}`;
+   $("testout").textContent=msg;document.title=msg})()}
+})();
+</script>
+</body></html>
